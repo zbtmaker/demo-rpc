@@ -6,12 +6,14 @@ import static com.demo.rpc.Constants.VERSION_1;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.curator.x.discovery.ServiceInstance;
 
 import com.demo.rpc.Constants;
@@ -54,6 +56,11 @@ public class DemoRpcProxy implements InvocationHandler {
         // 从Zookeeper缓存中获取可用的Server地址,并随机从中选择一个
         List<ServiceInstance<ServerInfo>> serviceInstances =
                 registry.queryForInstances(serviceName);
+
+        if(CollectionUtils.isEmpty(serviceInstances)) {
+            System.out.println("method = " + method + ", args = " + Arrays.deepToString(args) + ", 无法找到注册的服务");
+            return null;
+        }
         ServiceInstance<ServerInfo> serviceInstance =
                 serviceInstances.get(ThreadLocalRandom.current().nextInt(serviceInstances.size()));
         // 创建请求消息，然后调用remoteCall()方法请求上面选定的Server端
