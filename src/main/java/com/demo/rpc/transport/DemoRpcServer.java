@@ -23,7 +23,7 @@ public class DemoRpcServer {
     private Channel channel;
     protected int port;
 
-    public DemoRpcServer(int port) throws InterruptedException {
+    public DemoRpcServer(int port) {
         this.port = port;
         // 创建boss和worker两个EventLoopGroup，注意一些小细节，
         // workerGroup 是按照中的线程数是按照 CPU 核数计算得到的
@@ -49,7 +49,7 @@ public class DemoRpcServer {
                         });
     }
 
-    public ChannelFuture start() throws InterruptedException {
+    public ChannelFuture start() {
         // 监听指定的端口
         ChannelFuture channelFuture = serverBootstrap.bind(port);
         channel = channelFuture.channel();
@@ -58,7 +58,7 @@ public class DemoRpcServer {
     }
 
 
-    public void startAndWait() throws InterruptedException {
+    public void startAndWait() {
         try {
             channel.closeFuture().await();
         } catch (InterruptedException e) {

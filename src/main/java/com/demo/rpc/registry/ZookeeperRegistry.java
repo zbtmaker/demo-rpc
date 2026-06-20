@@ -1,6 +1,5 @@
 package com.demo.rpc.registry;
 
-import com.google.common.collect.Maps;
 import org.apache.curator.framework.CuratorFramework;
 import org.apache.curator.framework.CuratorFrameworkFactory;
 import org.apache.curator.retry.ExponentialBackoffRetry;
@@ -12,27 +11,23 @@ import org.apache.curator.x.discovery.details.InstanceSerializer;
 import org.apache.curator.x.discovery.details.JsonInstanceSerializer;
 
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 public class ZookeeperRegistry<T> implements Registry<T> {
 
-    private Map<String, List<ServiceInstanceListener<T>>> listeners = Maps.newConcurrentMap();
-
-    private InstanceSerializer serializer = new JsonInstanceSerializer<>(ServerInfo.class);
+    private final InstanceSerializer serializer = new JsonInstanceSerializer<>(ServerInfo.class);
 
     private ServiceDiscovery<T> serviceDiscovery;
 
     private ServiceCache<T> serviceCache;
 
-    private String address = "localhost:2181";
-
     public void start() throws Exception {
         String root = "/demo/rpc";
         // 初始化CuratorFramework
+        String address = "localhost:2181";
         CuratorFramework client = CuratorFrameworkFactory.newClient(address, new ExponentialBackoffRetry(1000, 3));
         client.start();  // 启动Curator客户端
-        // client.createContainers(root);
+        client.blockUntilConnected();  // 阻塞当前线程，等待连接成功
 
         // 初始化ServiceDiscovery
         serviceDiscovery = ServiceDiscoveryBuilder.builder(ServerInfo.class)
@@ -45,9 +40,6 @@ public class ZookeeperRegistry<T> implements Registry<T> {
         serviceCache = serviceDiscovery.serviceCacheBuilder()
                 .name("/demoService")
                 .build();
-//        client.start(); // 启动Curator客户端
-        client.blockUntilConnected();  // 阻塞当前线程，等待连接成功
-        serviceDiscovery.start(); // 启动ServiceDiscovery
         serviceCache.start(); // 启动ServiceCache
     }
 

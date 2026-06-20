@@ -1,7 +1,18 @@
 package com.demo.rpc.proxy;
 
-import static com.demo.rpc.Constants.MAGIC;
-import static com.demo.rpc.Constants.VERSION_1;
+import com.demo.rpc.Constants;
+import com.demo.rpc.protocol.Header;
+import com.demo.rpc.protocol.Message;
+import com.demo.rpc.protocol.Request;
+import com.demo.rpc.registry.Registry;
+import com.demo.rpc.registry.ServerInfo;
+import com.demo.rpc.transport.Connection;
+import com.demo.rpc.transport.DemoRpcClient;
+import com.demo.rpc.transport.NettyResponseFuture;
+import io.netty.channel.ChannelFuture;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.curator.x.discovery.ServiceInstance;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -13,29 +24,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.curator.x.discovery.ServiceInstance;
+import static com.demo.rpc.Constants.MAGIC;
+import static com.demo.rpc.Constants.VERSION_1;
 
-import com.demo.rpc.Constants;
-import com.demo.rpc.protocol.Header;
-import com.demo.rpc.protocol.Message;
-import com.demo.rpc.protocol.Request;
-import com.demo.rpc.registry.Registry;
-import com.demo.rpc.registry.ServerInfo;
-import com.demo.rpc.transport.Connection;
-import com.demo.rpc.transport.DemoRpcClient;
-import com.demo.rpc.transport.NettyResponseFuture;
-
-import io.netty.channel.ChannelFuture;
-
+@Slf4j
 public class DemoRpcProxy implements InvocationHandler {
 
-    private String serviceName; // 需要代理的服务(接口)名称
+    private final String serviceName; // 需要代理的服务(接口)名称
 
     public Map<Method, Header> headerCache = new ConcurrentHashMap<>();
 
     // 用于与Zookeeper交互，其中自带缓存
-    private Registry<ServerInfo> registry;
+    private final Registry<ServerInfo> registry;
 
     public DemoRpcProxy(String serviceName,
                         Registry<ServerInfo> registry) throws Exception {
@@ -54,11 +54,10 @@ public class DemoRpcProxy implements InvocationHandler {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         // 从Zookeeper缓存中获取可用的Server地址,并随机从中选择一个
-        List<ServiceInstance<ServerInfo>> serviceInstances =
-                registry.queryForInstances(serviceName);
+        List<ServiceInstance<ServerInfo>> serviceInstances = registry.queryForInstances(serviceName);
 
-        if(CollectionUtils.isEmpty(serviceInstances)) {
-            System.out.println("method = " + method + ", args = " + Arrays.deepToString(args) + ", 无法找到注册的服务");
+        if (CollectionUtils.isEmpty(serviceInstances)) {
+            log.warn("method = {}, args = {}, 无法找到注册的服务", method, Arrays.deepToString(args));
             return null;
         }
         ServiceInstance<ServerInfo> serviceInstance =
@@ -85,6 +84,7 @@ public class DemoRpcProxy implements InvocationHandler {
             // 等待请求对应的响应
             result = responseFuture.getPromise().get(Constants.DEFAULT_TIMEOUT, TimeUnit.MILLISECONDS);
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             throw e;
         }
         return result;
