@@ -43,11 +43,11 @@ public class DemoRpcProxy implements InvocationHandler {
         this.registry = registry;
     }
 
-    public static <T> T newInstance(Class<T> clazz, Registry<ServerInfo> registry) throws Exception {
+    public static <T> T newInstance(Class<T> clazz, Registry<ServerInfo> registry, String serviceName) throws Exception {
         // 创建代理对象
         return (T) Proxy.newProxyInstance(Thread.currentThread().getContextClassLoader(),
                 new Class[]{clazz},
-                new DemoRpcProxy("demoService", registry));
+                new DemoRpcProxy(serviceName, registry));
     }
 
 

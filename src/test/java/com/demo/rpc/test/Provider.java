@@ -16,8 +16,10 @@ public class Provider {
         BeanManager.registerBean("demoService", new DemoServiceImpl());
         // 创建ZookeeperRegistry，并将Provider的地址信息封装成ServerInfo
         // 对象注册到Zookeeper
+        String address = "localhost:2181";
+        String basePath = "/demo/rpc";
         ZookeeperRegistry<ServerInfo> discovery = new ZookeeperRegistry<>();
-        discovery.start();
+        discovery.start(address, basePath);
         ServerInfo serverInfo = new ServerInfo("127.0.0.1", 20880);
         discovery.registerService(
                 ServiceInstance.<ServerInfo>builder().name("demoService").payload(serverInfo).build());
